@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cal-01 — 极简桌面计算器</title>
+  <meta name="description" content="一个界面精致、支持键盘操作与高精度运算的极简网页计算器。" />
+  <style>
+    :root {
+      --bg-canvas: #eceae4;
+      --bg-canvas-accent: #e2dfd7;
+      --chassis-bg: #f8f7f4;
+      --chassis-border: #dcd8ce;
+      --chassis-shadow: 0 24px 48px -14px rgba(28, 26, 22, 0.16), 0 4px 12px rgba(28, 26, 22, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --display-bg: #1e1e1c;
+      --display-border: #121210;
+      --display-text: #f5f3ee;
+      --display-muted: #9b978d;
+      --key-num-bg: #ffffff;
+      --key-num-hover: #fcfbf9;
+      --key-num-shadow: 0 2px 0 #d5d1c6, 0 3px 6px rgba(28, 26, 22, 0.06);
+      --key-fn-bg: #e8e5dc;
+      --key-fn-hover: #dfdcd1;
+      --key-fn-shadow: 0 2px 0 #c9c4b7, 0 3px 6px rgba(28, 26, 22, 0.05);
+      --key-op-bg: #2e2d2a;
+      --key-op-hover: #3d3b37;
+      --key-op-shadow: 0 2px 0 #161614, 0 3px 6px rgba(28, 26, 22, 0.12);
+      --key-eq-bg: #d95d24;
+      --key-eq-hover: #e56a30;
+      --key-eq-shadow: 0 2px 0 #a33e10, 0 4px 10px rgba(217, 93, 36, 0.28);
+      --ink-primary: #1c1b19;
+      --ink-secondary: #68645c;
+      --ink-on-dark: #f7f5f0;
+      --focus-ring: #d95d24;
+      --radius-chassis: 24px;
+      --radius-display: 14px;
+      --radius-key: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--ink-primary);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.7) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, var(--bg-canvas-accent) 0%, transparent 50%),
+        var(--bg-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main.calculator-shell {
+      width: 100%;
+      max-width: 360px;
+      background: var(--chassis-bg);
+      border: 1px solid var(--chassis-border);
+      border-radius: var(--radius-chassis);
+      box-shadow: var(--chassis-shadow);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .calculator-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #d95d24;
+      display: inline-block;
+    }
+
+    .copy-status {
+      font-size: 11px;
+      color: var(--ink-secondary);
+      min-height: 16px;
+      display: inline-flex;
+      align-items: center;
+      transition: opacity 0.2s ease;
+    }
+
+    .display-panel {
+      background: linear-gradient(180deg, #242320 0%, var(--display-bg) 100%);
+      border: 1px solid var(--display-border);
+      border-radius: var(--radius-display);
+      padding: 16px 18px 14px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.7);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: space-between;
+      min-height: 108px;
+      cursor: pointer;
+      user-select: none;
+      transition: filter 0.15s ease;
+    }
+
+    .display-panel:hover {
+      filter: brightness(1.04);
+    }
+
+    .expression-line {
+      width: 100%;
+      min-height: 20px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--display-muted);
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result-line {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 40px;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--display-text);
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+      transition: font-size 0.12s ease;
+    }
+
+    .result-line.is-medium {
+      font-size: 31px;
+    }
+
+    .result-line.is-small {
+      font-size: 24px;
+    }
+
+    .result-line.is-error {
+      font-size: 22px;
+      color: #f38a62;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .key {
+      appearance: none;
+   
