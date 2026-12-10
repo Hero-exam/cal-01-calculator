@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cal-01 — 极简桌面计算器</title>
+  <meta name="description" content="一个界面精致、支持键盘操作与高精度运算的极简网页计算器。" />
+  <style>
+    :root {
+      --bg-canvas: #eceae4;
+      --bg-canvas-accent: #e2dfd7;
+      --chassis-bg: #f8f7f4;
+      --chassis-border: #dcd8ce;
+      --chassis-shadow: 0 24px 48px -14px rgba(28, 26, 22, 0.16), 0 4px 12px rgba(28, 26, 22, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --display-bg: #1e1e1c;
+      --display-border: #121210;
+      --display-text: #f5f3ee;
+      --display-muted: #9b978d;
+      --key-num-bg: #ffffff;
+      --key-num-hover: #fcfbf9;
+      --key-num-shadow: 0 2px 0 #d5d1c6, 0 3px 6px rgba(28, 26, 22, 0.06);
+      --key-fn-bg: #e8e5dc;
+      --key-fn-hover: #dfdcd1;
+      --key-fn-shadow: 0 2px 0 #c9c4b7, 0 3px 6px rgba(28, 26, 22, 0.05);
+      --key-op-bg: #2e2d2a;
+      --key-op-hover: #3d3b37;
+      --key-op-shadow: 0 2px 0 #161614, 0 3px 6px rgba(28, 26, 22, 0.12);
+      --key-eq-bg: #d95d24;
+      --key-eq-hover: #e56a30;
+      --key-eq-shadow: 0 2px 0 #a33e10, 0 4px 10px rgba(217, 93, 36, 0.28);
+      --ink-primary: #1c1b19;
+      --ink-secondary: #68645c;
+      --ink-on-dark: #f7f5f0;
+      --focus-ring: #d95d24;
+      --radius-chassis: 24px;
+      --radius-display: 14px;
+      --radius-key: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--ink-primary);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.7) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, var(--bg-canvas-accent) 0%, transparent 50%),
+        var(--bg-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main.calculator-shell {
+      width: 100%;
+      max-width: 360px;
+      background: var(--chassis-bg);
+      border: 1px solid var(--chassis-border);
+      border-radius: var(--radius-chassis);
+      box-shadow: var(--chassis-shadow);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .calculator-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #d95d24;
+      display: inline-block;
+    }
+
+    .copy-status {
+      font-size: 11px;
+      color: var(--ink-secondary);
+      min-height: 16px;
+      display: inline-flex;
+      align-items: center;
+      transition: opacity 0.2s ease;
+    }
+
+    .display-panel {
+      background: linear-gradient(180deg, #242320 0%, var(--display-bg) 100%);
+      border: 1px solid var(--display-border);
+      border-radius: var(--radius-display);
+      padding: 16px 18px 14px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.7);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: space-between;
+      min-height: 108px;
+      cursor: pointer;
+      user-select: none;
+      transition: filter 0.15s ease;
+    }
+
+    .display-panel:hover {
+      filter: brightness(1.04);
+    }
+
+    .expression-line {
+      width: 100%;
+      min-height: 20px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--display-muted);
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result-line {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 40px;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--display-text);
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+      transition: font-size 0.12s ease;
+    }
+
+    .result-line.is-medium {
+      font-size: 31px;
+    }
+
+    .result-line.is-small {
+      font-size: 24px;
+    }
+
+    .result-line.is-error {
+      font-size: 22px;
+      color: #f38a62;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .key {
+      appearance: none;
+      border: 0;
+      border-radius: var(--radius-key);
+      height: 56px;
+      font-family: var(--font-sans);
+      font-size: 19px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+      position: relative;
+    }
+
+    .key:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .key-num {
+      background: var(--key-num-bg);
+      color: var(--ink-primary);
+      box-shadow: var(--key-num-shadow);
+    }
+
+    .key-num:hover {
+      background: var(--key-num-hover);
+    }
+
+    .key-num:active,
+    .key-num.is-pressed {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #d5d1c6, 0 1px 2px rgba(28, 26, 22, 0.08);
+    }
+
+    .key-fn {
+      background: var(--key-fn-bg);
+      color: var(--ink-primary);
+      box-shadow: var(--key-fn-shadow);
+      font-size: 16px;
+    }
+
+    .key-fn:hover {
+      background: var(--key-fn-hover);
+    }
+
+    .key-fn:active,
+    .key-fn.is-pressed {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #c9c4b7, 0 1px 2px rgba(28, 26, 22, 0.06);
+    }
+
+    .key-op {
+      background: var(--key-op-bg);
+      color: var(--ink-on-dark);
+      box-shadow: var(--key-op-shadow);
+      font-size: 21px;
+    }
+
+    .key-op:hover {
+      background: var(--key-op-hover);
+    }
+
+    .key-op:active,
+    .key-op.is-pressed {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #161614, 0 1px 2px rgba(28, 26, 22, 0.14);
+    }
+
+    .key-op.is-active {
+      background: #4e4b45;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35), 0 2px 0 #161614;
+    }
+
+    .key-eq {
+      background: var(--key-eq-bg);
+      color: #ffffff;
+      box-shadow: var(--key-eq-shadow);
+      font-size: 22px;
+    }
+
+    .key-eq:hover {
+      background: var(--key-eq-hover);
+    }
+
+    .key-eq:active,
+    .key-eq.is-pressed {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #a33e10, 0 1px 4px rgba(217, 93, 36, 0.3);
+    }
+
+    .key-wide {
+      grid-column: span 2;
+      justify-content: flex-start;
+      padding-left: 26px;
+    }
+
+    .calculator-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 4px 0;
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+
+    @media (max-width: 400px) {
+      main.calculator-shell {
+        padding: 16px;
+        gap: 14px;
+      }
+
+      .key {
+        height: 52px;
+        font-size: 18px;
+      }
+
+      .result-line {
+        font-size: 34px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator-shell" aria-label="计算器">
+    <header class="calculator-header">
+      <h1 class="brand-title">
+        <span class="brand-indicator" aria-hidden="true"></span>
+        CAL-01
+      </h1>
+      <span id="copy-status" class="copy-status" role="status" aria-live="polite">点击屏幕可复制结果</span>
+    </header>
+
+    <section
+      id="display-panel"
+      class="display-panel"
+      title="点击复制当前数值"
+      aria-label="计算结果显示区"
+    >
+      <div id="expression-display" class="expression-line" aria-live="off"></div>
+      <div id="result-display" class="result-line" aria-live="polite">0</div>
+    </section>
+
+    <section class="keypad" aria-label="按键区">
+      <button id="btn-clear" type="button" class="key key-fn" data-action="clear" aria-label="全部清除">AC</button>
+      <button id="btn-backspace" type="button" class="key key-fn" data-action="backspace" aria-label="退格">⌫</button>
+      <button id="btn-percent" type="button" class="key key-fn" data-action="percent" aria-label="百分比">%</button>
+      <button id="btn-divide" type="button" class="key key-op" data-action="operator" data-value="/" aria-label="除以">÷</button>
+
+      <button id="btn-7" type="button" class="key key-num" data-action="digit" data-value="7">7</button>
+      <button id="btn-8" type="button" class="key key-num" data-action="digit" data-value="8">8</button>
+      <button id="btn-9" type="button" class="key key-num" data-action="digit" data-value="9">9</button>
+      <button id="btn-multiply" type="button" class="key key-op" data-action="operator" data-value="*" aria-label="乘以">×</button>
+
+      <button id="btn-4" type="button" class="key key-num" data-action="digit" data-value="4">4</button>
+      <button id="btn-5" type="button" class="key key-num" data-action="digit" data-value="5">5</button>
+      <button id="btn-6" type="button" class="key key-num" data-action="digit" data-value="6">6</button>
+      <button id="btn-subtract" type="button" class="key key-op" data-action="operator" data-value="-" aria-label="减去">−</button>
+
+      <button id="btn-1" type="button" class="key key-num" data-action="digit" data-value="1">1</button>
+      <button id="btn-2" type="button" class="key key-num" data-action="digit" data-value="2">2</button>
+      <button id="btn-3" type="button" class="key key-num" data-action="digit" data-value="3">3</button>
+      <button id="btn-add" type="button" class="key key-op" data-action="operator" data-value="+" aria-label="加上">+</button>
+
+      <button id="btn-sign" type="button" class="key key-fn" data-action="toggle-sign" aria-label="正负号切换">±</button>
+      <button id="btn-0" type="button" class="key key-num" data-action="digit" data-value="0">0</button>
+      <button id="btn-decimal" type="button" class="key key-num" data-action="decimal" aria-label="小数点">.</button>
+      <button id="btn-equals" type="button" class="key key-eq" data-action="equals" aria-label="等于">=</button>
+    </section>
+
+    <footer class="calculator-footer">
+      <span>支持键盘输入</span>
+      <span>ESC 清零 · ENTER 计算</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const expressionDisplay = document.getElementById('expression-display');
+      const resultDisplay = document.getElementById('result-display');
+      const displayPanel = document.getElementById('display-panel');
+      const copyStatus = document.getElementById('copy-status');
+      const clearBtn = document.getElementById('btn-clear');
+      const operatorButtons = Array.from(document.querySelectorAll('[data-action="operator"]'));
+
+      const OP_SYMBOLS = {
+        '+': '+',
+        '-': '−',
+        '*': '×',
+        '/': '÷'
+      };
+
+      const state = {
+        currentInput: '0',
+        previousValue: null,
+        operator: null,
+        waitingForSecondOperand: false,
+        lastOperator: null,
+        lastOperand: null,
+        expression: '',
+        hasError: false
+      };
+
+      let copyTimer = null;
+
+      function formatNumber(num) {
+        if (!Number.isFinite(num)) {
+          return '错误';
+        }
+        const cleaned = parseFloat(num.toPrecision(12));
+        const abs = Math.abs(cleaned);
+        if (abs !== 0 && (abs >= 1e12 || abs < 1e-8)) {
+          return cleaned.toExponential(6).replace(/\.?0+e/, 'e');
+        }
+        return String(cleaned);
+      }
+
+      function compute(left, right, operator) {
+        switch (operator) {
+          case '+':
+            return left + right;
+          case '-':
+            return left - right;
+          case '*':
+            return left * right;
+          case '/':
+            if (right === 0) return NaN;
+            return left / right;
+          default:
+            return right;
+        }
+      }
+
+      function resetAll() {
+        state.currentInput = '0';
+        state.previousValue = null;
+        state.operator = null;
+        state.waitingForSecondOperand = false;
+        state.lastOperator = null;
+        state.lastOperand = null;
+        state.expression = '';
+        state.hasError = false;
+      }
+
+      function handleDigit(digit) {
+        if (state.hasError) {
+          resetAll();
+        }
+        if (state.waitingForSecondOperand) {
+          state.currentInput = digit;
+          state.waitingForSecondOperand = false;
+        } else {
+          if (state.currentInput === '0') {
+            state.currentInput = digit;
+          } else if (state.currentInput === '-0') {
+            state.currentInput = '-' + digit;
+          } else if (state.currentInput.replace(/[-.]/g, '').length < 14) {
+            state.currentInput += digit;
+          }
+        }
+        if (!state.operator && state.expression.endsWith('=')) {
+          state.expression = '';
+        }
+      }
+
+      function handleDecimal() {
+        if (state.hasError) {
+          resetAll();
+        }
+        if (state.waitingForSecondOperand) {
+          state.currentInput = '0.';
+          state.waitingForSecondOperand = false;
+          return;
+        }
+        if (!state.currentInput.includes('.')) {
+          state.currentInput += '.';
+        }
+        if (!state.operator && state.expression.endsWith('=')) {
+          state.expression = '';
+        }
+      }
+
+      function handleOperator(nextOperator) {
+        if (state.hasError) {
+          resetAll();
+        }
+        const inputValue = parseFloat(state.currentInput);
+
+        if (state.operator && state.waitingForSecondOperand) {
+          state.operator = nextOperator;
+          state.expression = `${formatNumber(state.previousValue)} ${OP_SYMBOLS[nextOperator]}`;
+          return;
+        }
+
+        if (state.previousValue === null) {
+          state.previousValue = inputValue;
+        } else if (state.operator) {
+          const result = compute(state.previousValue, inputValue, state.operator);
+          if (!Number.isFinite(result)) {
+            state.hasError = true;
+            state.currentInput = '不能除以 0';
+            state.expression = `${formatNumber(state.previousValue)} ${OP_SYMBOLS[state.operator]} ${formatNumber(inputValue)} =`;
+            state.previousValue = null;
+            state.operator = null;
+            state.waitingForSecondOperand = false;
+            return;
+          }
+          state.previousValue = result;
+          state.currentInput = formatNumber(result);
+        }
+
+        state.operator = nextOperator;
+        state.waitingForSecondOperand = true;
+        state.lastOperator = null;
+        state.lastOperand = null;
+        state.expression = `${formatNumber(state.previousValue)} ${OP_SYMBOLS[nextOperator]}`;
+      }
+
+      function handleEquals() {
+        if (state.hasError) {
+          return;
+        }
+        const inputValue = parseFloat(state.currentInput);
+
+        if (state.operator) {
+          const operand = state.waitingForSecondOperand ? state.previousValue : inputValue;
+          const result = compute(state.previousValue, operand, state.operator);
+          state.expression = `${formatNumber(state.previousValue)} ${OP_SYMBOLS[state.operator]} ${formatNumber(operand)} =`;
+          if (!Number.isFinite(result)) {
+            state.hasError = true;
+            state.currentInput = '不能除以 0';
+            state.previousValue = null;
+            state.operator = null;
+            state.waitingForSecondOperand = false;
+            return;
+          }
+          state.lastOperator = state.operator;
+          state.lastOperand = operand;
+          state.currentInput = formatNumber(result);
+          state.previousValue = null;
+          state.operator = null;
+          state.waitingForSecondOperand = true;
+        } else if (state.lastOperator !== null && state.lastOperand !== null) {
+          const result = compute(inputValue, state.lastOperand, state.lastOperator);
+          state.expression = `${formatNumber(inputValue)} ${OP_SYMBOLS[state.lastOperator]} ${formatNumber(state.lastOperand)} =`;
+          if (!Number.isFinite(result)) {
+            state.hasError = true;
+            state.currentInput = '不能除以 0';
+            state.lastOperator = null;
+            state.lastOperand = null;
+            return;
+          }
+          state.currentInput = formatNumber(result);
+          state.waitingForSecondOperand = true;
+        }
+      }
+
+      function handleBackspace() {
+        if (state.hasError) {
+          resetAll();
+          return;
+        }
+        if (state.waitingForSecondOperand) {
+          return;
+        }
+        if (state.currentInput.length <= 1 || (state.currentInput.length === 2 && state.currentInput.startsWith('-'))) {
+          state.currentInput = '0';
+        } else {
+          state.currentInput = state.currentInput.slice(0, -1);
+        }
+      }
+
+      function handleToggleSign() {
+        if (state.hasError) {
+          return;
+        }
+        if (state.currentInput === '0' || state.currentInput === '0.') {
+          return;
+        }
+        if (state.currentInput.startsWith('-')) {
+          state.currentInput = state.currentInput.slice(1);
+        } else {
+          state.currentInput = '-' + state.currentInput;
+        }
+      }
+
+      function handlePercent() {
+        if (state.hasError) {
+          return;
+        }
+        const value = parseFloat(state.currentInput);
+        if (Number.isNaN(value)) {
+          return;
+        }
+        if (state.previousValue !== null && (state.operator === '+' || state.operator === '-')) {
+          state.currentInput = formatNumber((state.previousValue * value) / 100);
+        } else {
+          state.currentInput = formatNumber(value / 100);
+        }
+        state.waitingForSecondOperand = false;
+      }
+
+      function render() {
+        expressionDisplay.textContent = state.expression;
+        resultDisplay.textContent = state.currentInput;
+
+        resultDisplay.classList.remove('is-medium', 'is-small', 'is-error');
+        if (state.hasError) {
+          resultDisplay.classList.add('is-error');
+        } else if (state.currentInput.length > 13) {
+          resultDisplay.classList.add('is-small');
+        } else if (state.currentInput.length > 9) {
+          resultDisplay.classList.add('is-medium');
+        }
+
+        const isInitial = state.currentInput === '0' && state.previousValue === null && !state.expression && !state.hasError;
+        clearBtn.textContent = isInitial ? 'AC' : 'C';
+
+        operatorButtons.forEach((btn) => {
+          const isActive = state.waitingForSecondOperand && state.operator === btn.dataset.value;
+          btn.classList.toggle('is-active', isActive);
+        });
+      }
+
+      function triggerAction(action, value) {
+        switch (action) {
+          case 'digit':
+            handleDigit(value);
+            break;
+          case 'decimal':
+            handleDecimal();
+            break;
+          case 'operator':
+            handleOperator(value);
+            break;
+          case 'equals':
+            handleEquals();
+            break;
+          case 'clear':
+            resetAll();
+            break;
+          case 'backspace':
+            handleBackspace();
+            break;
+          case 'toggle-sign':
+            handleToggleSign();
+            break;
+          case 'percent':
+            handlePercent();
+            break;
+        }
+        render();
+      }
+
+      function flashButton(btn) {
+        if (!btn) return;
+        btn.classList.add('is-pressed');
+        setTimeout(() => btn.classList.remove('is-pressed'), 110);
+      }
+
+      document.querySelector('.keypad').addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-action]');
+        if (!button) return;
+        triggerAction(button.dataset.action, button.dataset.value);
+      });
+
+      displayPanel.addEventListener('click', async () => {
+        if (state.hasError) return;
+        try {
+          await navigator.clipboard.writeText(state.currentInput);
+          copyStatus.textContent = `已复制: ${state.currentInput}`;
+        } catch {
+          copyStatus.textContent = '当前数值: ' + state.currentInput;
+        }
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyStatus.textContent = '点击屏幕可复制结果';
+        }, 1800);
+      });
+
+      const KEY_TO_BUTTON_ID = {
+        '0': 'btn-0',
+        '1': 'btn-1',
+        '2': 'btn-2',
+        '3': 'btn-3',
+        '4': 'btn-4',
+        '5': 'btn-5',
+        '6': 'btn-6',
+        '7': 'btn-7',
+        '8': 'btn-8',
+        '9': 'btn-9',
+        '.': 'btn-decimal',
+        '+': 'btn-add',
+        '-': 'btn-subtract',
+        '*': 'btn-multiply',
+        '/': 'btn-divide',
+        '%': 'btn-percent',
+        'Enter': 'btn-equals',
+        '=': 'btn-equals',
+        'Backspace': 'btn-backspace',
+        'Escape': 'btn-clear',
+        'Delete': 'btn-clear'
+      };
+
+      document.addEventListener('keydown', (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        const btnId = KEY_TO_BUTTON_ID[event.key];
+        if (!btnId) return;
+        event.preventDefault();
+        const btn = document.getElementById(btnId);
+        flashButton(btn);
+        triggerAction(btn.dataset.action, btn.dataset.value);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
